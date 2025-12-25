@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happiest Birthday Shree</title>
+  <style>
+    :root{
+      --bg:#fffafc;
+      --accent:#ff69a5;
+      --muted:#6b6b6b;
+      --card:#fff;
+      --shadow:rgba(0,0,0,0.18);
+      --close-bg:rgba(255,255,255,0.98);
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+      background:var(--bg);
+      color:#222;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Banner */
+    .banner{
+      text-align:center;
+      padding:18px 16px;
+      background:linear-gradient(120deg,var(--accent),#ffa3c7);
+      color:#fff;
+      font-weight:700;
+      font-size:clamp(18px,2.6vw,28px);
+      box-shadow:0 4px 18px var(--shadow);
+    }
+
+    /* Hero: full-screen front photo, centered and not overly zoomed */
+    .hero{
+      position:relative;
+      width:100%;
+      height:72vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.02));
+    }
+    .hero .front-wrap{
+      width:100%;
+      max-width:1400px;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .front-photo{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      object-position:center center;
+      max-height:88vh;
+      border-radius:10px;
+      box-shadow:0 18px 40px rgba(0,0,0,0.22);
+      transform:rotate(0deg);
+    }
+
+    /* Surprise area */
+    .surprise-area{
+      padding:28px 18px 40px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+    }
+    .surprise-grid{
+      display:grid;
+      grid-template-columns:repeat(3, minmax(140px, 1fr));
+      gap:18px;
+      width:min(980px, 94%);
+      margin:0 auto;
+    }
+    @media (max-width:820px){
+      .surprise-grid{ grid-template-columns:1fr; }
+      .hero{ height:56vh; }
+    }
+
+    .surprise-box{
+      background:linear-gradient(180deg,#ffd9e6,#ffc9de);
+      border-radius:16px;
+      height:150px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      color:#3b2c35;
+      cursor:pointer;
+      box-shadow:0 12px 30px var(--shadow);
+      transition:transform .18s ease, box-shadow .18s ease;
+      user-select:none;
+    }
+    .surprise-box:active{ transform:translateY(2px) scale(.995); }
+    .surprise-box:hover{ transform:translateY(-6px); box-shadow:0 22px 44px rgba(0,0,0,0.22); }
+
+    .read-message{
+      margin-top:12px;
+      color:var(--accent);
+      font-weight:700;
+      font-size:1.05rem;
+      text-align:center;
+    }
+
+    /* Overlay (fullscreen) */
+    .overlay{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(12,10,12,0.6);
+      z-index:120;
+      padding:20px;
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .overlay.active{ display:flex; }
+
+    .overlay-card{
+      width:min(1100px,98%);
+      max-height:92vh;
+      background:var(--card);
+      border-radius:14px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      overflow:hidden; /* keep card bounds consistent for all images */
+      box-shadow:0 30px 80px rgba(0,0,0,0.36);
+      position:relative;
+      animation:fadeIn .22s ease;
+    }
+    @keyframes fadeIn{ from { transform: translateY(8px); opacity:0 } to { transform: translateY(0); opacity:1 } }
+    @media (max-width:880px){
+      .overlay-card{ grid-template-columns:1fr; max-height:94vh; }
+    }
+
+    .overlay-text{
+      padding:26px;
+      overflow:auto;
+    }
+    .overlay-text h2{
+      margin:0 0 8px;
+      font-size:1.25rem;
+      color:#222;
+    }
+    .overlay-text p{
+      margin:0;
+      color:var(--muted);
+      line-height:1.6;
+      white-space:pre-wrap;
+    }
+
+    .overlay-photo{
+      position:relative;
+      background:#f7f1f5;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:visible; /* allow popup to be visible above image */
+      min-height:320px;
+    }
+    /* ensure images fit inside their column and match first two */
+    .overlay-photo img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      object-position:center;
+      display:block;
+      max-height:92vh; /* prevent image from overflowing viewport */
+    }
+
+    /* For the third image specifically, constrain and center so it matches others */
+    .overlay-photo img.third-img {
+      object-fit:cover;
+      object-position:center;
+      width:100%;
+      height:100%;
+      display:block;
+    }
+
+    /* Click label and popup */
+    .click-label{
+      position:absolute;
+      left:16px;
+      bottom:16px;
+      background:rgba(255,255,255,0.98);
+      padding:8px 12px;
+      border-radius:12px;
+      font-weight:700;
+      box-shadow:0 10px 28px rgba(0,0,0,0.18);
+      cursor:pointer;
+      z-index:220;
+    }
+    .popup{
+      position:absolute;
+      left:16px;
+      bottom:110px; /* lifted higher to avoid overlap with click label and image edge */
+      background:#fff7fb;
+      padding:10px 12px;
+      border-radius:10px;
+      box-shadow:0 12px 30px rgba(0,0,0,0.18);
+      display:none;
+      max-width:78%;
+      color:#3b2c35;
+      font-weight:600;
+      z-index:999; /* ensure popup is above image and close button */
+      transform-origin:left bottom;
+      animation:popIn .14s ease;
+      pointer-events:auto;
+    }
+    .popup.active{ display:block; }
+    @keyframes popIn{ from { transform: scale(.96); opacity:0 } to { transform: scale(1); opacity:1 } }
+
+    /* Close (X) button - made more visible */
+    .close-overlay{
+      position:absolute;
+      top:12px;
+      right:12px;
+      width:48px;
+      height:48px;
+      border-radius:12px;
+      border:none;
+      background:var(--close-bg);
+      color:var(--accent);
+      font-size:20px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:0 10px 26px rgba(0,0,0,0.14);
+      z-index:240;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .close-overlay:focus{ outline:3px solid rgba(255,105,165,0.18); }
+
+    /* small responsive tweaks */
+    @media (max-width:520px){
+      .surprise-box{ height:130px; }
+      .read-message{ font-size:1rem; }
+      .popup{ left:12px; right:12px; max-width:calc(100% - 48px); bottom:120px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="banner" role="banner">Happiest Birthday Shree 🎂💖✨</header>
+
+  <main>
+    <!-- Hero with full-screen front photo (centered, not rotated) -->
+    <section class="hero" aria-label="Front photo">
+      <div class="front-wrap">
+        <img src="green-outfit.jpeg" alt="Shree in green embroidered outfit" class="front-photo" />
+      </div>
+    </section>
+
+    <!-- Surprise boxes -->
+    <section class="surprise-area" aria-label="Surprise messages">
+      <div class="surprise-grid" role="list">
+        <div class="surprise-box" role="button" tabindex="0" data-target="#overlay1">Message 1 💝</div>
+        <div class="surprise-box" role="button" tabindex="0" data-target="#overlay2">Message 2 💫</div>
+        <div class="surprise-box" role="button" tabindex="0" data-target="#overlay3">Message 3 💙</div>
+      </div>
+
+      <div class="read-message">Read all the messages Cutieee 💗</div>
+    </section>
+  </main>
+
+  <!-- Overlay 1 (Maroon image) -->
+  <div class="overlay" id="overlay1" aria-hidden="true" role="dialog" aria-label="Message 1">
+    <div class="overlay-card" role="document">
+      <button class="close-overlay" data-close="#overlay1" aria-label="Close message">✖</button>
+
+      <div class="overlay-text">
+        <h2>Message 1 💝</h2>
+        <p>
+Happy Birthday to the most amazing soul I know! 🌸 From the moment we met, you’ve filled my life with laughter, warmth, and a kind of joy that words can barely capture. You’re not just my best friend—you’re my confidant, my sunshine on cloudy days, and the person who makes every ordinary moment feel magical. I hope today surrounds you with the love, happiness, and sparkle you so freely give to everyone around you. May this year bring endless adventures, unforgettable memories, and all the dreams your heart has been wishing for. You are my heart’s sweetest treasure! Loveee youu Shreee 💗
+        </p>
+      </div>
+
+      <div class="overlay-photo" aria-hidden="false">
+        <img src="maroon-outfit.jpeg" alt="Shree in maroon outfit with butterfly filter" />
+        <div class="click-label" data-popup="#popup1" role="button" tabindex="0">Click me</div>
+        <div class="popup" id="popup1" role="status">You’re the sparkle in every moment 💫💗</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay 2 (Yellow image) -->
+  <div class="overlay" id="overlay2" aria-hidden="true" role="dialog" aria-label="Message 2">
+    <div class="overlay-card" role="document">
+      <button class="close-overlay" data-close="#overlay2" aria-label="Close message">✖</button>
+
+      <div class="overlay-text">
+        <h2>Message 2 💫</h2>
+        <p>
+Some people come into our lives and quietly change everything, and you are one of those rare souls. Your laughter lingers like a favorite melody, and your presence turns ordinary moments into memories I’ll always cherish. I hope you always chase the dreams that make your heart race and find beauty in the smallest of things. You inspire me in ways I can’t even put into words, and I feel so lucky to share this journey with you. Keep shining, keep smiling, and never forget how deeply you are loved (specially by me 😉)
+        </p>
+      </div>
+
+      <div class="overlay-photo" aria-hidden="false">
+        <img src="yellow-outfit.jpeg" alt="Shree in yellow outfit with flower filter" />
+        <div class="click-label" data-popup="#popup2" role="button" tabindex="0">Click me</div>
+        <div class="popup" id="popup2" role="status">Your smile is my sunshine 🌸☀️</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay 3 (Rooftop / third image) - adjusted to match first two -->
+  <div class="overlay" id="overlay3" aria-hidden="true" role="dialog" aria-label="Message 3">
+    <div class="overlay-card" role="document">
+      <button class="close-overlay" data-close="#overlay3" aria-label="Close message">✖</button>
+
+      <div class="overlay-text">
+        <h2>Message 3 💙</h2>
+        <p>
+This year may be my last one in school, and so many things around us will change, but one thing never will—my care for you. No matter where life takes us, I’ll always be here for you, in every high and every low, in every calm and every storm. You’ll NEVER EVER have to face anything alone or feel lost in moments that don’t make sense. Just remember this, YOU have ME. And as long as I’m here, you’ll always have someone who believes in you, protects your peace, and stands by you no matter what. 🌿💙 no one has the ability to tense you until I'm with you
+        </p>
+      </div>
+
+      <div class="overlay-photo" aria-hidden="false">
+        <!-- third image constrained and centered to match the others -->
+        <img src="rooftop-yellow.jpeg" alt="Shree on rooftop in yellow floral dress" class="third-img" />
+        <div class="click-label" data-popup="#popup3" role="button" tabindex="0">Click me</div>
+        <div class="popup" id="popup3" role="status">You light up the night like stars ✨🌙</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Open overlays by clicking boxes or pressing Enter/Space
+    document.querySelectorAll('.surprise-box').forEach(box=>{
+      const target = box.getAttribute('data-target');
+      box.addEventListener('click', ()=> openOverlay(target));
+      box.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOverlay(target); }
+      });
+    });
+
+    function openOverlay(selector){
+      const el = document.querySelector(selector);
+      if(!el) return;
+      // close any open overlays first
+      document.querySelectorAll('.overlay.active').forEach(o=>{
+        o.classList.remove('active');
+        o.setAttribute('aria-hidden','true');
+      });
+      el.classList.add('active');
+      el.setAttribute('aria-hidden','false');
+      // focus close button for accessibility
+      const closeBtn = el.querySelector('.close-overlay');
+      if(closeBtn) closeBtn.focus();
+      // ensure popups hidden when opening
+      el.querySelectorAll('.popup').forEach(p=>p.classList.remove('active'));
+    }
+
+    // Close overlays via close button
+    document.querySelectorAll('.close-overlay').forEach(btn=>{
+      const sel = btn.getAttribute('data-close');
+      btn.addEventListener('click', ()=> closeOverlay(sel));
+    });
+
+    function closeOverlay(selector){
+      const el = document.querySelector(selector);
+      if(!el) return;
+      el.classList.remove('active');
+      el.setAttribute('aria-hidden','true');
+      // return focus to first surprise box
+      const firstBox = document.querySelector('.surprise-box');
+      if(firstBox) firstBox.focus();
+    }
+
+    // Click outside overlay-card to close
+    document.querySelectorAll('.overlay').forEach(ov=>{
+      ov.addEventListener('click', (e)=>{
+        const card = ov.querySelector('.overlay-card');
+        if(!card.contains(e.target)) {
+          ov.classList.remove('active');
+          ov.setAttribute('aria-hidden','true');
+        }
+      });
+    });
+
+    // Toggle small popup messages (ensures visible and above image)
+    document.querySelectorAll('.click-label').forEach(lbl=>{
+      const popupSel = lbl.getAttribute('data-popup');
+      lbl.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const p = document.querySelector(popupSel);
+        if(!p) return;
+        // hide other popups in same overlay
+        const overlay = lbl.closest('.overlay');
+        if(overlay) overlay.querySelectorAll('.popup').forEach(x=>{ if(x !== p) x.classList.remove('active'); });
+        p.classList.toggle('active');
+        // ensure popup is scrolled into view on small screens
+        if(p.classList.contains('active')) p.scrollIntoView({behavior:'smooth', block:'nearest'});
+      });
+      lbl.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const p = document.querySelector(popupSel);
+          if(p) {
+            p.classList.toggle('active');
+            if(p.classList.contains('active')) p.scrollIntoView({behavior:'smooth', block:'nearest'});
+          }
+        }
+      });
+    });
+
+    // Close overlays with Escape
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape'){
+        document.querySelectorAll('.overlay.active').forEach(ov=>{
+          ov.classList.remove('active');
+          ov.setAttribute('aria-hidden','true');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
